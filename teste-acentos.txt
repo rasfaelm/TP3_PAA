@@ -1,0 +1,7 @@
+Programação é útil, não é? Coração, ação, João, órgão, açaí.
+Minúsculas: á é í ó ú â ê ô ã õ ç à ü ñ
+Maiúsculas: Á É Í Ó Ú Â Ê Ô Ã Õ Ç À
+Símbolos: ¡ ¿ © ® ° ± ² ³ µ ½ « » × ÷
+Números e pontuação: 0123456789 !"#$%&'()*+,-./:;<=>?@[\]^_`{|}~
+Linha com tab:	depois do tab.
+Fora do Latin-1 (não muda): € — “aspas” 😀
