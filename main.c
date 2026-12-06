@@ -3,6 +3,7 @@
 #include <string.h>
 #include <dirent.h>
 #include "cifra.h"
+#include "Frequencia.h"
 
 #define TAM 512
 static void listar_arquivos_txt(void)
@@ -69,7 +70,10 @@ int main(void)
     Modo modo = MODO_LETRAS;
     char entrada[TAM], saida[TAM];
     int opcao;
-
+    int LETRAS[27];
+    int chavepossivel = 0;
+    double FrequenciaDasLetras[26], FrequenciaPadrao[26];
+    InicializaFreqP(FrequenciaPadrao);
     do
     {
         printf("\n=== Cifra de deslocamento ===\n");
@@ -98,11 +102,11 @@ int main(void)
                 mostrar_resultado(saida);
         }
         else if (opcao == 3)
-        {
+        {        
             listar_arquivos_txt();
+            ler_linha("Arquivo de entrada: ", entrada, TAM);
             ler_linha("Arquivo de saída: ", saida, TAM);
             int chave = gerar_chave_aleatoria(modo);
-
             if (criptografar_arquivo(entrada, saida, chave, modo) != 0)
             {
                 printf("Erro ao abrir os arquivos.\n");
@@ -111,7 +115,13 @@ int main(void)
             {
                 mostrar_resultado(saida);
 
-                /* parte de analise de frequencia. */
+                copiarArquivo(saida);
+                contarLetras(LETRAS);
+                DeletaCopia();
+                Frequencias(LETRAS,FrequenciaDasLetras);
+                chavepossivel = PossivelChave(FrequenciaDasLetras, FrequenciaPadrao);
+
+                printf("\nEstima-se que a chave seja %d\n", chavepossivel);
 
                 printf("\nChave real utilizada: %d (equivale a %d neste modo)\n",
                        chave, chave % tamanho_alfabeto(modo));
