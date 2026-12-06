@@ -85,7 +85,6 @@ experimentos:
 	$(MAKE) benchmark-cifra
 	$(MAKE) tabelas
 	$(MAKE) graficos
-	$(MAKE) analise
 
 # Limpeza
 clean:
