@@ -8,8 +8,10 @@
 #include <time.h>
 #ifdef _WIN32
 #include <windows.h>
+#include <conio.h>
 #else
 #include <unistd.h>
+#include <termios.h>
 #endif
 
 #include "cifra.h"
@@ -302,6 +304,47 @@ int jogo_pontuacao(const Desafio *d) {
     return jogo_calcular_pontuacao(d->estado == JOGO_VENCEU, d->tentativas_restantes, d->analises_usadas, d->dicas_usadas);
 }
 
+// CONTROLE DO TERMINAL: pausa e limpeza de telas
+
+static void limpar_terminal(void) {
+#ifdef _WIN32
+    system("cls");
+#else
+    system("clear");
+#endif
+}
+
+static void pausar_e_limpar(void) {
+    printf("Pressione qualquer tecla para continuar...");
+    fflush(stdout);
+
+#ifdef _WIN32
+    _getch();
+#else
+    {
+        struct termios antigo, novo;
+
+        if (tcgetattr(STDIN_FILENO, &antigo) == 0) {
+            novo = antigo;
+            novo.c_lflag &= (tcflag_t)~(ICANON | ECHO);
+
+            if (tcsetattr(STDIN_FILENO, TCSANOW, &novo) == 0) {
+                (void)getchar();
+                (void)tcsetattr(STDIN_FILENO, TCSANOW, &antigo);
+            } else {
+                /* Fallback caso nao seja possivel alterar o modo do terminal. */
+                (void)getchar();
+            }
+        } else {
+            /* stdin pode nao ser um terminal interativo. */
+            (void)getchar();
+        }
+    }
+#endif
+
+    limpar_terminal();
+}
+
 // INTERFACE: cores, caixas, arte ASCII
 
 typedef enum { ST_RESET, ST_OURO, ST_AMARELO, ST_FUNDO, ST_ERRO, ST_OK, ST_SUAVE } Estilo;
@@ -441,6 +484,7 @@ static void exibir_cabecalho(void) {
 }
 
 static void exibir_introducao(void) {
+    limpar_terminal();
     puts("");
     exibir_cabecalho();
     puts("\nVoce encontrou um bau antigo, trancado por");
@@ -651,6 +695,7 @@ static void aplicar_palpite(Desafio *d, int chave) {
     } else {
         printf("%sChave incorreta! Restam %d tentativa(s).%s\n", estilo(ST_ERRO), d->tentativas_restantes, estilo(ST_RESET));
     }
+    pausar_e_limpar();
 }
 
 static void acao_chave_manual(Desafio *d) {
@@ -661,6 +706,7 @@ static void acao_chave_manual(Desafio *d) {
 
 static void acao_seletor(Desafio *d) {
     for (;;) {
+        limpar_terminal();
         int op;
         exibir_seletor(d->seletor);
         op = ler_opcao("Comando: ");
@@ -678,6 +724,7 @@ static void acao_seletor(Desafio *d) {
             aplicar_palpite(d, d->seletor);
             return;
         } else if (op == 'V' || op == OPC_ESC) {
+            limpar_terminal();
             return;
         } else {
             printf("%sComando invalido.%s\n", estilo(ST_ERRO), estilo(ST_RESET));
@@ -710,6 +757,8 @@ static void acao_frequencia(Desafio *d) {
     double freq[26];
     int idx[3], n, i;
 
+    limpar_terminal();
+
     if (jogo_frequencias_mensagem(d->cifrada, freq) != 0) {
         printf("%sNao foi possivel analisar a mensagem (nenhum ponto foi gasto).%s\n", estilo(ST_ERRO), estilo(ST_RESET));
         return;
@@ -738,10 +787,13 @@ static void acao_frequencia(Desafio *d) {
     
     imprimir_borda('=', ST_AMARELO);
     printf("%sCusto: -%d pontos (nenhuma tentativa consumida)%s\n", estilo(ST_SUAVE), JOGO_CUSTO_ANALISE, estilo(ST_RESET));
+    pausar_e_limpar();
 }
 
 static void acao_dica(Desafio *d) {
     char texto[128];
+
+    limpar_terminal();
 
     if (jogo_dica(d, d->dicas_usadas, texto, sizeof texto) != 0) {
         puts("Nao ha mais dicas disponiveis (nenhum ponto foi gasto).");
@@ -756,6 +808,7 @@ static void acao_dica(Desafio *d) {
     printf("%s\n", texto);
     imprimir_borda('-', ST_AMARELO);
     printf("%sCusto: -%d pontos (nenhuma tentativa consumida)%s\n", estilo(ST_SUAVE), JOGO_CUSTO_DICA, estilo(ST_RESET));
+    pausar_e_limpar();
 }
 
 static void acao_desistir(Desafio *d) {
@@ -784,6 +837,7 @@ static void executar_desafio(Desafio *d) {
             case 'E': acao_desistir(d);     break;
             default:
                 printf("%sOpcao invalida. Escolha de A a E.%s\n", estilo(ST_ERRO), estilo(ST_RESET));
+                pausar_e_limpar();
                 break;
         }
     }
@@ -796,6 +850,8 @@ static void linha_pontuacao(const char *rotulo, int valor) {
 static void exibir_resultado(const Desafio *d) {
     char rotulo[48];
     int abriu = (d->estado == JOGO_VENCEU);
+
+    limpar_terminal();
 
     puts("");
     
@@ -855,6 +911,7 @@ static int escolher_dificuldade(Dificuldade *dif) {
             return 0;
 
         *dif = (Dificuldade)v;
+        pausar_e_limpar();
         return 1;
     }
 }

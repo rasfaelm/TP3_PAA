@@ -13,6 +13,40 @@
 
 #define TAM 512
 
+#ifdef _WIN32
+    #include <conio.h>
+#else
+    #include <termios.h>
+    #include <unistd.h>
+#endif
+
+static void pausar_e_limpar(void) {
+    printf("Pressione qualquer tecla para continuar...");
+    fflush(stdout);
+
+#ifdef _WIN32
+    _getch();
+#else
+    struct termios antigo, novo;
+
+    if (tcgetattr(STDIN_FILENO, &antigo) == 0) {
+        novo = antigo;
+        novo.c_lflag &= ~(ICANON | ECHO);
+
+        if (tcsetattr(STDIN_FILENO, TCSANOW, &novo) == 0) {
+            getchar();
+            tcsetattr(STDIN_FILENO, TCSANOW, &antigo);
+        }
+    }
+#endif
+
+#ifdef _WIN32
+    system("cls");
+#else
+    system("clear");
+#endif
+}
+
 static void listar_arquivos_txt(void) {
     DIR *dir = opendir(".");
     struct dirent *entrada;
@@ -255,7 +289,8 @@ int main(void) {
         puts("6) Jogar - Bau Misterioso");
         puts("0) Sair");
         if (!ler_inteiro("Opcao: ", &opcao)) { 
-            puts("Digite uma opcao numerica valida."); 
+            puts("Digite uma opcao numerica valida.");
+            pausar_e_limpar(); 
             continue; 
         }
 
@@ -311,6 +346,7 @@ int main(void) {
         } else if (opcao == 5) modo = (modo == MODO_LETRAS) ? MODO_ASCII : MODO_LETRAS;
         else if (opcao == 6) iniciar_jogo(modo);
         else if (opcao != 0) puts("Opcao invalida.");
+    pausar_e_limpar();
     } while (opcao != 0);
     return 0;
 }
