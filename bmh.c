@@ -37,7 +37,7 @@ long bmh_buscar(const char *texto, size_t n,
 
         // Guarda a posicao encontrada
         if (j == 0) {
-            if ((size_t)total < max_posicoes)
+            if (posicoes != NULL && (size_t)total < max_posicoes)
                 posicoes[total] = i;
             total++;
         }

@@ -1,6 +1,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
+#include <string.h>
+#include <sys/stat.h>
 #include "cifra.h"
 
 /* Alfabeto do MODO_ASCII (estendido), numerado de 0 a 190:
@@ -68,10 +70,18 @@ static void escrever_cp(FILE *f, unsigned int cp) {
    Qualquer byte que nao se encaixe nisso (emojis, outras codificacoes...)
    e copiado sem alteracao. */
 static int processar_arquivo(const char *entrada, const char *saida, int x, Modo modo) {
-    FILE *fin = fopen(entrada, "rb");
+    struct stat st_in, st_out;
+    FILE *fin, *fout;
+    int erro = 0;
+    if (!entrada || !saida || strcmp(entrada, saida) == 0) return -1;
+    /* Tambem impede sobrescrita quando caminhos diferentes apontam ao mesmo arquivo. */
+    if (stat(entrada, &st_in) == 0 && stat(saida, &st_out) == 0 && st_in.st_ino != 0 && st_out.st_ino != 0 && st_in.st_dev == st_out.st_dev && st_in.st_ino == st_out.st_ino) {
+        return -1;
+    }
+    fin = fopen(entrada, "rb");
     if (!fin) return -1;
 
-    FILE *fout = fopen(saida, "wb");
+    fout = fopen(saida, "wb");
     if (!fout) { fclose(fin); return -1; }
 
     int c;
@@ -86,20 +96,21 @@ static int processar_arquivo(const char *entrada, const char *saida, int x, Modo
                 cp = ((unsigned int)(c & 0x1F) << 6) | (unsigned int)(c2 & 0x3F);
             } else {                                    /* sequencia invalida */
                 if (c2 != EOF) ungetc(c2, fin);
-                fputc(c, fout);
+                if (fputc(c, fout) == EOF) erro = 1;
                 continue;
             }
         } else {
-            fputc(c, fout);                             /* fora do alfabeto: copia */
+            if (fputc(c, fout) == EOF) erro = 1;         /* fora do alfabeto: copia */
             continue;
         }
 
         escrever_cp(fout, cifra_char(cp, x, modo));
+        if (ferror(fout)) erro = 1;
     }
-
-    fclose(fin);
-    fclose(fout);
-    return 0;
+    if (ferror(fin)) erro = 1;
+    if (fclose(fin) != 0) erro = 1;
+    if (fclose(fout) != 0) erro = 1;
+    return erro ? -1 : 0;
 }
 
 int criptografar_arquivo(const char *entrada, const char *saida, int x, Modo modo) {

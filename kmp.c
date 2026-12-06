@@ -41,7 +41,7 @@ long kmp_buscar(const char *texto, size_t n,
         if (texto[i] == padrao[q])
             q++;
         if (q == m) {
-            if ((size_t)total < max_posicoes)
+            if (posicoes != NULL && (size_t)total < max_posicoes)
                 posicoes[total] = i + 1 - m;
             total++;
             q = lps[q - 1]; /* permite ocorrencias sobrepostas */
