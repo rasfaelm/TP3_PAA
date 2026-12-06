@@ -9,6 +9,7 @@
 #include "Frequencia.h"
 #include "kmp.h"
 #include "bmh.h"
+#include "jogo.h"
 
 #define TAM 512
 
@@ -251,6 +252,7 @@ int main(void) {
         puts("3) Descriptografar arquivo (chave informada)");
         puts("4) Criptografar com chave aleatoria e analisar frequencia");
         puts("5) Trocar modo da cifra");
+        puts("6) Jogar - Bau Misterioso");
         puts("0) Sair");
         if (!ler_inteiro("Opcao: ", &opcao)) { 
             puts("Digite uma opcao numerica valida."); 
@@ -307,6 +309,7 @@ int main(void) {
             }
 
         } else if (opcao == 5) modo = (modo == MODO_LETRAS) ? MODO_ASCII : MODO_LETRAS;
+        else if (opcao == 6) iniciar_jogo(modo);
         else if (opcao != 0) puts("Opcao invalida.");
     } while (opcao != 0);
     return 0;
